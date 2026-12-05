@@ -1,5 +1,6 @@
 import { Context } from '@core/context';
 import { FetchResponse } from '@/types/context';
+import { Argument, State } from '@/script/bilibili/protobuf/middleware';
 
 export interface SegmentItem {
     cid: string;
@@ -13,11 +14,11 @@ export interface SegmentItem {
     description: string;
 }
 
-export function fetchSkipSegments(ctx: Context, videoId: string, cid = ''): Promise<FetchResponse> {
+export function fetchSkipSegments(ctx: Context<State, Argument>, videoId: string, cid = ''): Promise<FetchResponse> {
     cid = cid !== '0' ? cid : '';
     return ctx.fetch({
         method: 'get',
-        url: `https://bsbsb.top/api/skipSegments?videoID=${videoId}&cid=${cid}&category=sponsor`,
+        url: `https://${ctx.argument.sponsorBlockHost}/api/skipSegments?videoID=${videoId}&cid=${cid}&category=sponsor`,
         headers: {
             origin: 'https://github.com/kokoryh/Sparkle/blob/master/release/surge/module/bilibili.sgmodule',
             'x-ext-version': '1.0.0',

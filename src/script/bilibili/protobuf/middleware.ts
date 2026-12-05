@@ -20,6 +20,7 @@ export interface Argument {
     displayUpList: 'auto' | 'show' | 'hide';
     purifyComment: boolean | number;
     sponsorBlock: boolean;
+    sponsorBlockHost: string;
     optimizeCdn: boolean;
     cdnHost: string;
 }
@@ -31,6 +32,7 @@ export const setupArgument: Middleware = setupArgumentFactory<Argument>(
         displayUpList: 'show',
         purifyComment: true,
         sponsorBlock: true,
+        sponsorBlockHost: 'bsb.prts.cc',
         optimizeCdn: false,
         cdnHost: '',
     },

@@ -579,10 +579,10 @@ async function fetchSponsorBlock(ctx: Context<State>, videoId: string, cid: stri
 
 function handleChronos(chronos: Chronos, variant: string): void {
     const chronosMd5Map: Record<string, string> = {
-        universal: '106d21a147f49e9d4ef86e2e8523474f',
+        universal: 'd13207cab74487d06c6383c92f80f355',
         hd2: 'e5a968f1a5055bbe5c12e67b100a6dcb',
         inter: '8c3feda2e92bf60e8a7aeade1a231586',
-        '5bca6725b04c018358e69be749f0ee11': '106d21a147f49e9d4ef86e2e8523474f', // universal 3.11.0
+        ff79681ff70ee124279e642e9bf03e07: 'd13207cab74487d06c6383c92f80f355', // universal 3.13.4
         '45b564f5ba1fdd3746406937059addd8': 'e5a968f1a5055bbe5c12e67b100a6dcb', // hd 3.8.20
         '325e7073ffc6fb5263682fecdcd1058f': '932002070dc1b51241198a074d2279fc', // hd 2.7.4
         '3a14beddd23328eaddfe9f0eb048d713': '8c3feda2e92bf60e8a7aeade1a231586', // inter 2.7.3
