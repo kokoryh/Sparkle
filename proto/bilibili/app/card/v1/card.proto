@@ -16,6 +16,7 @@ message SmallCoverV5 {
 }
 
 message Base {
+    string uri = 7;
     bytes ad_info = 12;
     string from_type = 14;
 }

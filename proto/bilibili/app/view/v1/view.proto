@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package bilibili.app.view.v1;
 
+import "bilibili/app/viewunite/v1/view.proto";
+
 message ViewReply {
     ReqUser req_user = 4;
     repeated Relate relates = 10;
@@ -17,6 +19,7 @@ message ReqUser {
 }
 
 message Relate {
+    string uri = 9;
     bytes cm = 28;
 }
 
@@ -31,8 +34,10 @@ message ViewProgressReq {
 
 message ViewProgressReply {
     optional bytes video_guide = 1;
-    Chronos chronos = 2;
-    repeated VideoPoint points = 4;
+    // Chronos chronos = 2;
+    bilibili.app.viewunite.v1.Chronos chronos = 2;
+    // repeated VideoPoint points = 4;
+    repeated bilibili.app.viewunite.v1.VideoPoint points = 4;
     bool point_permanent = 6;
 }
 

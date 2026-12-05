@@ -1,3 +1,4 @@
+import { optimizeMediaUri } from '@utils/bilibili';
 import {
     Layout,
     Splash,
@@ -49,17 +50,24 @@ export const handleSplash: Middleware<Splash> = (ctx, next) => {
 };
 
 export const handleFeedIndex: Middleware<FeedIndex> = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
     const { data } = ctx.state.message;
 
     if (Array.isArray(data.items)) {
         const includeTypes = [CardType.SMALL_COVER_V2, CardType.LARGE_COVER_SINGLE_V9, CardType.LARGE_COVER_V1];
         data.items = data.items.filter(item => {
-            return (
-                !item.banner_item && // remove banner
-                !item.ad_info &&
-                item.card_goto === GotoType.AV &&
-                includeTypes.includes(item.card_type)
-            );
+            if (
+                item.banner_item ||
+                item.ad_info ||
+                item.card_goto !== GotoType.AV ||
+                !includeTypes.includes(item.card_type)
+            ) {
+                return false;
+            }
+            if (optimizeCdn) {
+                item.uri = optimizeMediaUri(item.uri, cdnHost);
+            }
+            return true;
         });
     }
 
@@ -67,20 +75,24 @@ export const handleFeedIndex: Middleware<FeedIndex> = (ctx, next) => {
 };
 
 export const handleFeedIndexStory: Middleware<FeedIndexStory> = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
     const { data } = ctx.state.message;
 
     if (Array.isArray(data.items)) {
         const excludeTypes = [GotoType.VERTICAL_AD_AV, GotoType.VERTICAL_AD_LIVE, GotoType.VERTICAL_AD_PICTURE];
         data.items = data.items.filter(item => {
-            if (!item.ad_info && item.card_goto && !excludeTypes.includes(item.card_goto)) {
-                item.story_cart_icon = undefined;
-                item.free_flow_toast = undefined;
-                item.image_infos = undefined;
-                item.course_info = undefined;
-                item.game_info = undefined;
-                return true;
+            if (item.ad_info || !item.card_goto || excludeTypes.includes(item.card_goto)) {
+                return false;
             }
-            return false;
+            if (optimizeCdn) {
+                item.uri = optimizeMediaUri(item.uri, cdnHost);
+            }
+            item.story_cart_icon = undefined;
+            item.free_flow_toast = undefined;
+            item.image_infos = undefined;
+            item.course_info = undefined;
+            item.game_info = undefined;
+            return true;
         }, []);
     }
 

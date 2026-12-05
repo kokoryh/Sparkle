@@ -37,13 +37,16 @@ export interface SplashListItem {
 
 export interface FeedIndex {
     data: {
-        items: {
-            banner_item: unknown[];
-            ad_info: unknown;
-            card_goto: GotoType;
-            card_type: CardType;
-        }[];
+        items: FeedIndexItem[];
     };
+}
+
+export interface FeedIndexItem {
+    uri: string;
+    banner_item: unknown[];
+    ad_info: unknown;
+    card_goto: GotoType;
+    card_type: CardType;
 }
 
 export enum GotoType {
@@ -83,6 +86,7 @@ export interface FeedIndexStory {
 }
 
 export interface StoryItem {
+    uri: string;
     ad_info?: unknown;
     card_goto?: GotoType;
     story_cart_icon?: unknown;

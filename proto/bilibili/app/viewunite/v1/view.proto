@@ -76,6 +76,7 @@ enum RelateCardType {
 }
 
 message CardBasicInfo {
+    string uri = 4;
     string unique_id = 6;
 }
 

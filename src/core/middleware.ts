@@ -62,9 +62,18 @@ export const transformHtmlResponse: Middleware<{ message: Document }> = async (c
     ctx.response.body = `<!DOCTYPE HTML>${ctx.state.message.documentElement.outerHTML}`;
 };
 
-export const setupArgumentFactory: <T extends object>(argument: T) => Middleware = argument => (ctx, next) => {
-    ctx.setupArgument(argument);
-    Logger.setLevel(String(ctx.argument.logLevel));
-    Logger.debug('[Argument]', ctx.argument);
-    return next();
-};
+export const setupArgumentFactory: <T extends object>(argument: T, options?: { switchKeys?: string[] }) => Middleware =
+    (argument, options) => (ctx, next) => {
+        ctx.setupArgument(argument);
+
+        if (options?.switchKeys) {
+            options.switchKeys.forEach(key => {
+                ctx.argument[key] = Boolean(ctx.argument[key] && ctx.argument[key] !== '#');
+            });
+        }
+
+        Logger.setLevel(String(ctx.argument.logLevel));
+        Logger.debug('[Argument]', ctx.argument);
+
+        return next();
+    };

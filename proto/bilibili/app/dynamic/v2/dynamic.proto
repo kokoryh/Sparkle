@@ -14,12 +14,53 @@ message DynamicList {
 
 message DynamicItem {
     DynamicType card_type = 1;
+    repeated Module modules = 3;
+    Extend extend = 4;
 }
 
 enum DynamicType {
     DYN_NONE = 0;
+    AV = 2;
     AD = 15;
     LIVE_RCMD = 18;
+    UGC_SEASON = 20;
+}
+
+message Module {
+    DynModuleType module_type = 1;
+    oneof module_item {
+        ModuleDynamic module_dynamic = 5;
+    }
+}
+
+enum DynModuleType {
+    MODULE_NONE = 0;
+    MODULE_DYNAMIC = 4;
+}
+
+message ModuleDynamic {
+    ModuleDynamicType type = 1;
+    oneof module_item {
+        MdlDynArchive dyn_archive = 2;
+        MdlDynUGCSeason dyn_ugc_season = 16;
+    }
+}
+
+enum ModuleDynamicType {
+    MDL_DYN_ARCHIVE = 0;
+    MDL_DYN_UGC_SEASON = 14;
+}
+
+message MdlDynArchive {
+    string uri = 3;
+}
+
+message MdlDynUGCSeason {
+    string uri = 3;
+}
+
+message Extend {
+    string card_url = 15;
 }
 
 message CardVideoUpList {
@@ -30,4 +71,20 @@ message CardVideoUpList {
 
 message UpListItem {
     bool separator = 11;
+}
+
+message DynAllPersonalReply {
+    repeated DynamicItem list = 1;
+}
+
+message DynVideoReply {
+    CardVideoDynList dynamic_list = 1;
+}
+
+message CardVideoDynList {
+    repeated DynamicItem list = 1;
+}
+
+message DynVideoPersonalReply {
+    repeated DynamicItem list = 1;
 }

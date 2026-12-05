@@ -1,5 +1,5 @@
 import { PlayViewUniteReply } from '@proto/bilibili/app/playerunite/v1/player';
-import { PlayViewReply } from '@proto/bilibili/app/playurl/v1/playurl';
+import { PlayViewReply, VideoInfo } from '@proto/bilibili/app/playurl/v1/playurl';
 import { PlayViewReply as PgcPlayViewReply } from '@proto/bilibili/pgc/gateway/player/v2/playurl';
 import {
     ViewReply,
@@ -17,8 +17,16 @@ import {
     ViewReply as IpadViewReply,
     RelatesFeedReply as IpadRelatesFeedReply,
     ViewProgressReply as IpadViewProgressReply,
+    Relate,
 } from '@proto/bilibili/app/view/v1/view';
-import { DynAllReply, DynamicType } from '@proto/bilibili/app/dynamic/v2/dynamic';
+import {
+    DynAllReply,
+    DynAllPersonalReply,
+    DynVideoReply,
+    DynVideoPersonalReply,
+    DynamicItem,
+    DynamicType,
+} from '@proto/bilibili/app/dynamic/v2/dynamic';
 import { PopularReply } from '@proto/bilibili/app/show/popular/v1/popular';
 import {
     DmViewReply,
@@ -29,13 +37,15 @@ import {
 } from '@proto/bilibili/community/service/dm/v1/dm';
 import { MainListReply, Type } from '@proto/bilibili/main/community/reply/v1/reply';
 import { SearchAllResponse } from '@proto/bilibili/polymer/app/search/v1/search';
+import { CursorV2Reply } from '@proto/bilibili/app/interface/v1/history';
+import { Stream, VodInfo } from '@proto/bilibili/playershared/playershared';
 import { Context } from '@core/context';
 import { Logger } from '@core/logger';
 import { exit } from '@core/process';
 import { fetchSkipSegments } from '@service/sponsor-block.service';
 import { getDevice, ungzip } from '@/utils';
+import { createMergedPoints, optimizeMediaResource, optimizeMediaUri, parseSegments, toBvid } from '@utils/bilibili';
 import { Middleware, State } from './middleware';
-import { createMergedPoints, parseSegments, toBvid } from './utils';
 
 export const handlePlayViewUniteReply: Middleware = (ctx, next) => {
     const message = PlayViewUniteReply.fromBinary(ctx.response.bodyBytes);
@@ -48,6 +58,9 @@ export const handlePlayViewUniteReply: Middleware = (ctx, next) => {
                 item.unsupportScene.length = 0;
             }
         });
+    }
+    if (ctx.argument.optimizeCdn && message.vodInfo) {
+        handleVodInfo(message.vodInfo, ctx.argument.cdnHost);
     }
     ctx.response.bodyBytes = PlayViewUniteReply.toBinary(message);
     return next();
@@ -64,9 +77,42 @@ export const handlePlayViewReply: Middleware = (ctx, next) => {
             arcConf.unsupportScene.length = 0;
         }
     });
+    if (ctx.argument.optimizeCdn && message.videoInfo) {
+        handleVodInfo(message.videoInfo, ctx.argument.cdnHost);
+    }
     ctx.response.bodyBytes = PlayViewReply.toBinary(message);
     return next();
 };
+
+function handleVodInfo(vodInfo: VodInfo | VideoInfo, host: string): void {
+    vodInfo.dashAudio.forEach(item => optimizeMediaResource(item, host));
+    handleStreamList(vodInfo.streamList, host);
+    if (vodInfo.dolby) {
+        vodInfo.dolby.audio.forEach(item => optimizeMediaResource(item, host));
+    }
+    if (vodInfo.lossLessItem?.audio) {
+        optimizeMediaResource(vodInfo.lossLessItem.audio, host);
+    }
+    if ('solution' in vodInfo) {
+        Object.values(vodInfo.solution).forEach(value => {
+            handleStreamList(value.streamList, host);
+        });
+    }
+}
+
+function handleStreamList(streamList: Stream[], host: string): void {
+    streamList.forEach(item => {
+        if (item.content.oneofKind === 'dashVideo') {
+            optimizeMediaResource(item.content.dashVideo, host);
+        }
+        if (item.content.oneofKind === 'segmentVideo') {
+            item.content.segmentVideo.segment.forEach(item => optimizeMediaResource(item, host));
+        }
+        if (item.content.oneofKind === 'multiDashVideo') {
+            item.content.multiDashVideo.dashVideos.forEach(item => optimizeMediaResource(item, host));
+        }
+    });
+}
 
 export const handlePgcPlayViewReply: Middleware = (ctx, next) => {
     const message = PgcPlayViewReply.fromBinary(ctx.response.bodyBytes);
@@ -84,7 +130,11 @@ export const handleViewReply: Middleware = (ctx, next) => {
     if (message.reqUser) message.reqUser.elecPlusBtn = undefined;
     message.tab?.tabModule.forEach(tabModule => {
         if (tabModule.tab.oneofKind !== 'introduction') return;
-        tabModule.tab.introduction.modules = handleViewModules(tabModule.tab.introduction.modules);
+        tabModule.tab.introduction.modules = handleViewModules(
+            tabModule.tab.introduction.modules,
+            ctx.argument.optimizeCdn,
+            ctx.argument.cdnHost
+        );
     });
     ctx.response.bodyBytes = ViewReply.toBinary(message);
     return next();
@@ -94,7 +144,11 @@ export const handleAIRelateAsyncReply: Middleware = (ctx, next) => {
     const message = AIRelateAsyncReply.fromBinary(ctx.response.bodyBytes);
     message.cm = undefined;
     if (message.module) {
-        message.module.modules = handleViewModules(message.module.modules);
+        message.module.modules = handleViewModules(
+            message.module.modules,
+            ctx.argument.optimizeCdn,
+            ctx.argument.cdnHost
+        );
     }
     ctx.response.bodyBytes = AIRelateAsyncReply.toBinary(message);
     return next();
@@ -102,12 +156,12 @@ export const handleAIRelateAsyncReply: Middleware = (ctx, next) => {
 
 export const handleRelatesFeedReply: Middleware = (ctx, next) => {
     const message = RelatesFeedReply.fromBinary(ctx.response.bodyBytes);
-    message.relates = handleRelateCard(message.relates);
+    message.relates = handleRelateCard(message.relates, ctx.argument.optimizeCdn, ctx.argument.cdnHost);
     ctx.response.bodyBytes = RelatesFeedReply.toBinary(message);
     return next();
 };
 
-function handleViewModules(modules: Module[]) {
+function handleViewModules(modules: Module[], optimizeCdn: boolean, host: string) {
     const excludeTypes = [
         ModuleType.ACTIVITY,
         ModuleType.PAY_BAR,
@@ -122,13 +176,13 @@ function handleViewModules(modules: Module[]) {
         if (module.type === ModuleType.UGC_HEADLINE && module.data.oneofKind === 'headLine') {
             module.data.headLine.label = undefined;
         } else if (module.type === ModuleType.RELATED_RECOMMEND && module.data.oneofKind === 'relates') {
-            module.data.relates.cards = handleRelateCard(module.data.relates.cards);
+            module.data.relates.cards = handleRelateCard(module.data.relates.cards, optimizeCdn, host);
         }
         return true;
     });
 }
 
-function handleRelateCard(cards: RelateCard[]): RelateCard[] {
+function handleRelateCard(cards: RelateCard[], optimizeCdn: boolean, host: string): RelateCard[] {
     const excludeTypes = [
         RelateCardType.GAME,
         RelateCardType.CM_TYPE,
@@ -137,7 +191,13 @@ function handleRelateCard(cards: RelateCard[]): RelateCard[] {
         RelateCardType.COURSE,
     ];
     return cards.filter((card: RelateCard) => {
-        return !excludeTypes.includes(card.relateCardType) && !card.cmStock.length && !card.basicInfo?.uniqueId;
+        if (excludeTypes.includes(card.relateCardType) || card.cmStock.length || card.basicInfo?.uniqueId) {
+            return false;
+        }
+        if (optimizeCdn && card.basicInfo) {
+            card.basicInfo.uri = optimizeMediaUri(card.basicInfo.uri, host);
+        }
+        return true;
     });
 }
 
@@ -156,10 +216,9 @@ export const handleViewProgressReq: Middleware = async (ctx, next) => {
 };
 
 export const handleViewProgressReply: Middleware = (ctx, next) => {
-    const { sponsorBlock } = ctx.argument;
     const message = ViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.dm = undefined;
-    if (isSponsorBlockEnabled(sponsorBlock)) {
+    if (ctx.argument.sponsorBlock) {
         if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
             handleChronos(message.chronos, ctx.state.biliVariant);
         }
@@ -190,23 +249,34 @@ export const handleIpadViewReply: Middleware = (ctx, next) => {
     if (message.reqUser) message.reqUser.elecPlusBtn = undefined;
     message.cms.length = 0;
     message.specialCellNew.length = 0;
-    message.relates = message.relates.filter(item => !item.cm.length);
+    message.relates = handleRelates(message.relates, ctx.argument.optimizeCdn, ctx.argument.cdnHost);
     ctx.response.bodyBytes = IpadViewReply.toBinary(message);
     return next();
 };
 
 export const handleIpadRelatesFeedReply: Middleware = (ctx, next) => {
     const message = IpadRelatesFeedReply.fromBinary(ctx.response.bodyBytes);
-    message.list = message.list.filter(item => !item.cm.length);
+    message.list = handleRelates(message.list, ctx.argument.optimizeCdn, ctx.argument.cdnHost);
     ctx.response.bodyBytes = IpadRelatesFeedReply.toBinary(message);
     return next();
 };
 
+function handleRelates(relates: Relate[], optimizeCdn: boolean, host: string) {
+    return relates.filter(item => {
+        if (item.cm.length) {
+            return false;
+        }
+        if (optimizeCdn) {
+            item.uri = optimizeMediaUri(item.uri, host);
+        }
+        return true;
+    });
+}
+
 export const handleIpadViewProgressReply: Middleware = (ctx, next) => {
-    const { sponsorBlock } = ctx.argument;
     const message = IpadViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.videoGuide = undefined;
-    if (isSponsorBlockEnabled(sponsorBlock)) {
+    if (ctx.argument.sponsorBlock) {
         if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
             handleChronos(message.chronos, ctx.state.biliVariant);
         }
@@ -288,13 +358,12 @@ function createAirborneDanmaku(segments: number[][]): DanmakuElem[] {
 }
 
 export const handleMainListReply: Middleware = (ctx, next) => {
-    const { purifyComment } = ctx.argument;
     const message = MainListReply.fromBinary(ctx.response.bodyBytes);
     message.cm = undefined;
     message.mixedCards.length = 0;
     const excludeTypes = [Type.CM, Type.OPERATION];
     message.subjectTopCards = message.subjectTopCards.filter(item => !excludeTypes.includes(item.type));
-    if (purifyComment) {
+    if (ctx.argument.purifyComment) {
         const excludeLinkPattern = /https:\/\/b23\.tv\/(?:cm|mall)/;
         const excludeKeywordPattern = /淘宝|某宝|天猫|京东|狗东|拼多多|饿了么|美团|转转|妙界|神气小鹿/;
         message.topReplies = message.topReplies.filter(reply => {
@@ -312,12 +381,11 @@ export const handleMainListReply: Middleware = (ctx, next) => {
 };
 
 export const handleDynAllReply: Middleware = (ctx, next) => {
-    const { displayUpList } = ctx.argument;
+    const { displayUpList, optimizeCdn, cdnHost } = ctx.argument;
     const message = DynAllReply.fromBinary(ctx.response.bodyBytes);
     message.topicList = undefined;
     if (message.dynamicList) {
-        const excludeTypes = [DynamicType.AD, DynamicType.LIVE_RCMD];
-        message.dynamicList.list = message.dynamicList.list.filter(item => !excludeTypes.includes(item.cardType));
+        message.dynamicList.list = handleDynamicList(message.dynamicList.list, optimizeCdn, cdnHost);
     }
     handleUpList(message, displayUpList);
     ctx.response.bodyBytes = DynAllReply.toBinary(message);
@@ -333,7 +401,7 @@ function handleUpList(message: DynAllReply, displayUpList: string): void {
         return;
     }
     const { list, listSecond } = message.upList;
-    const lastItem = listSecond.at(-1);
+    const lastItem = listSecond[listSecond.length - 1];
     if (lastItem) {
         lastItem.separator = true;
         message.upList.list = [...listSecond, ...list];
@@ -341,25 +409,102 @@ function handleUpList(message: DynAllReply, displayUpList: string): void {
     }
 }
 
+export const handleDynAllPersonalReply: Middleware = (ctx, next) => {
+    const message = DynAllPersonalReply.fromBinary(ctx.response.bodyBytes);
+    message.list = handleDynamicList(message.list, true, ctx.argument.cdnHost);
+    ctx.response.bodyBytes = DynAllPersonalReply.toBinary(message);
+    return next();
+};
+
+export const handleDynVideoReply: Middleware = (ctx, next) => {
+    const message = DynVideoReply.fromBinary(ctx.response.bodyBytes);
+    if (message.dynamicList) {
+        message.dynamicList.list = handleDynamicList(message.dynamicList.list, true, ctx.argument.cdnHost);
+    }
+    ctx.response.bodyBytes = DynVideoReply.toBinary(message);
+    return next();
+};
+
+export const handleDynVideoPersonalReply: Middleware = (ctx, next) => {
+    const message = DynVideoPersonalReply.fromBinary(ctx.response.bodyBytes);
+    message.list = handleDynamicList(message.list, true, ctx.argument.cdnHost);
+    ctx.response.bodyBytes = DynVideoPersonalReply.toBinary(message);
+    return next();
+};
+
+function handleDynamicList(dynamicItems: DynamicItem[], optimizeCdn: boolean, host: string): DynamicItem[] {
+    const excludeTypes = [DynamicType.AD, DynamicType.LIVE_RCMD];
+    return dynamicItems.filter(item => {
+        if (excludeTypes.includes(item.cardType)) {
+            return false;
+        }
+        if (optimizeCdn && (item.cardType === DynamicType.AV || item.cardType === DynamicType.UGC_SEASON)) {
+            let uri: string | undefined;
+            item.modules.forEach(module => {
+                if (module.moduleItem.oneofKind !== 'moduleDynamic') return;
+                if (module.moduleItem.moduleDynamic.moduleItem.oneofKind === 'dynArchive') {
+                    uri = optimizeMediaUri(module.moduleItem.moduleDynamic.moduleItem.dynArchive.uri, host);
+                    module.moduleItem.moduleDynamic.moduleItem.dynArchive.uri = uri;
+                } else if (module.moduleItem.moduleDynamic.moduleItem.oneofKind === 'dynUgcSeason') {
+                    uri = optimizeMediaUri(module.moduleItem.moduleDynamic.moduleItem.dynUgcSeason.uri, host);
+                    module.moduleItem.moduleDynamic.moduleItem.dynUgcSeason.uri = uri;
+                }
+            });
+            if (item.extend) {
+                item.extend.cardUrl = uri || optimizeMediaUri(item.extend.cardUrl, host);
+            }
+        }
+        return true;
+    });
+}
+
 export const handlePopularReply: Middleware = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
     const message = PopularReply.fromBinary(ctx.response.bodyBytes);
     const excludeTypes = ['rcmdOneItem', 'smallCoverV5Ad', 'topicList'];
     message.items = message.items.filter(item => {
+        if (excludeTypes.includes(item.item.oneofKind as string)) {
+            return false;
+        }
         if (item.item.oneofKind === 'smallCoverV5') {
             const card = item.item.smallCoverV5;
-            return card.base?.fromType === 'recommend' && !card.base.adInfo.length;
+            if (!card.base || card.base.fromType !== 'recommend' || card.base.adInfo.length) {
+                return false;
+            }
+            if (optimizeCdn) {
+                card.base.uri = optimizeMediaUri(card.base.uri, cdnHost);
+            }
         }
-        return !excludeTypes.includes(item.item.oneofKind as string);
+        return true;
     });
     ctx.response.bodyBytes = PopularReply.toBinary(message);
     return next();
 };
 
 export const handleSearchAllResponse: Middleware = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
     const message = SearchAllResponse.fromBinary(ctx.response.bodyBytes);
     const excludePattern = /_ad_?/;
-    message.item = message.item.filter(item => !excludePattern.test(item.linktype));
+    message.item = message.item.filter(item => {
+        if (excludePattern.test(item.linktype)) {
+            return false;
+        }
+        if (optimizeCdn) {
+            item.uri = optimizeMediaUri(item.uri, cdnHost);
+        }
+        return true;
+    });
     ctx.response.bodyBytes = SearchAllResponse.toBinary(message);
+    return next();
+};
+
+export const handleCursorV2Reply: Middleware = (ctx, next) => {
+    const { cdnHost } = ctx.argument;
+    const message = CursorV2Reply.fromBinary(ctx.response.bodyBytes);
+    message.items.forEach(item => {
+        item.uri = optimizeMediaUri(item.uri, cdnHost);
+    });
+    ctx.response.bodyBytes = CursorV2Reply.toBinary(message);
     return next();
 };
 
@@ -430,10 +575,6 @@ async function fetchSponsorBlock(ctx: Context<State>, videoId: string, cid: stri
     } catch (e) {
         Logger.info('[SponsorBlock]', e);
     }
-}
-
-function isSponsorBlockEnabled(value: string | boolean): boolean {
-    return Boolean(value && value !== '#');
 }
 
 function handleChronos(chronos: Chronos, variant: string): void {

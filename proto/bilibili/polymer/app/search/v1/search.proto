@@ -7,5 +7,6 @@ message SearchAllResponse {
 }
 
 message Item {
+    string uri = 1;
     string linktype = 4;
 }

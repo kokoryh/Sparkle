@@ -9,14 +9,61 @@ message VideoVod {
 
 message VodInfo {
     repeated Stream stream_list = 5;
+    repeated DashItem dash_audio = 6;
+    DolbyItem dolby = 7;
+    LossLessItem loss_less_item = 9;
+    map<string, StreamSolution> solution = 14;
 }
 
 message Stream {
-    StreamInfo stream_info = 1;
+    // StreamInfo stream_info = 1;
+    oneof content {
+        DashVideo dash_video = 2;
+        SegmentVideo segment_video = 3;
+        MultiDashVideo multi_dash_video = 4;
+    }
 }
 
 message StreamInfo {
     optional bool need_vip = 6;
+}
+
+message DashVideo {
+    string base_url = 1;
+    repeated string backup_url = 2;
+}
+
+message SegmentVideo {
+    repeated ResponseUrl segment = 1;
+}
+
+message ResponseUrl {
+    // string url = 4;
+    string base_url = 4;
+    repeated string backup_url = 5;
+}
+
+message MultiDashVideo {
+    repeated DashVideo dash_videos = 1;
+}
+
+message DashItem {
+    string base_url = 2;
+    repeated string backup_url = 3;
+}
+
+message DolbyItem {
+    repeated DashItem audio = 2;
+}
+
+message LossLessItem {
+    bool is_lossless_audio = 1;
+    DashItem audio = 2;
+    bool need_vip = 3;
+}
+
+message StreamSolution {
+    repeated Stream stream_list = 1;
 }
 
 message PlayArcConf {
@@ -36,7 +83,7 @@ message ArcConf {
     bool is_support = 1;
     bool disabled = 2;
     ExtraContent extra_content = 3;
-    repeated int32 unsupport_scene = 4;
+    repeated bytes unsupport_scene = 4;
 }
 
 message ExtraContent {

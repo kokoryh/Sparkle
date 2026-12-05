@@ -4,6 +4,8 @@ import { I18n, loadI18n } from '../locale';
 
 export interface Argument {
     showCreatorHub: boolean | number;
+    optimizeCdn: boolean;
+    cdnHost: string;
 }
 
 export interface State<T> {
@@ -13,7 +15,14 @@ export interface State<T> {
 
 export type Middleware<T = object> = CoreMiddleware<State<T>, Argument>;
 
-export const setupArgument = setupArgumentFactory<Argument>({ showCreatorHub: false });
+export const setupArgument = setupArgumentFactory<Argument>(
+    {
+        showCreatorHub: false,
+        optimizeCdn: false,
+        cdnHost: '',
+    },
+    { switchKeys: ['optimizeCdn'] }
+);
 
 export const setupI18n: Middleware = async (ctx, next) => {
     const locale = ctx.url.searchParams.get('s_locale') || '';

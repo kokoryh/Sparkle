@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package bilibili.app.interface.v1;
+
+message CursorV2Reply {
+    repeated CursorItem items = 1;
+}
+
+message CursorItem {
+    string uri = 7;
+}

@@ -2,13 +2,25 @@ syntax = "proto3";
 
 package bilibili.app.playurl.v1;
 
+import "bilibili/playershared/playershared.proto";
+
 message PlayViewReply {
+    VideoInfo video_info = 1;
     PlayArcConf play_arc = 5;
 }
 
+message VideoInfo {
+    repeated bilibili.playershared.Stream stream_list = 5;
+    repeated bilibili.playershared.DashItem dash_audio = 6;
+    bilibili.playershared.DolbyItem dolby = 7;
+    bilibili.playershared.LossLessItem loss_less_item = 9;
+}
+
 message PlayArcConf {
-    ArcConf background_play_conf = 1;
-    ArcConf cast_conf = 3;
+    // ArcConf background_play_conf = 1;
+    bilibili.playershared.ArcConf background_play_conf = 1;
+    // ArcConf cast_conf = 3;
+    bilibili.playershared.ArcConf cast_conf = 3;
 }
 
 message ArcConf {
