@@ -20,6 +20,7 @@ export function fetchSkipSegments(ctx: Context<State, Argument>, videoId: string
         method: 'get',
         url: `https://${ctx.argument.sponsorBlockHost}/api/skipSegments?videoID=${videoId}&cid=${cid}&category=sponsor`,
         headers: {
+            'accept-encoding': 'gzip, deflate, br',
             origin: 'https://github.com/kokoryh/Sparkle/blob/master/release/surge/module/bilibili.sgmodule',
             'x-ext-version': '1.0.0',
         },
