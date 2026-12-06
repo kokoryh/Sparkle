@@ -245,6 +245,7 @@ export class LoonContext extends SurgeContext {
     override fetch(request: FetchRequest): Promise<FetchResponse> {
         request.timeout = (request.timeout ?? 5) * 1000;
         request.alpn = 'h2';
+        if (request.policy) request.node = request.policy;
         return super.fetch(request);
     }
 

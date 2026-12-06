@@ -19,8 +19,9 @@ export interface State {
 export interface Argument {
     displayUpList: 'auto' | 'show' | 'hide';
     purifyComment: boolean | number;
-    sponsorBlock: boolean;
-    sponsorBlockHost: string;
+    bsb: boolean;
+    bsbHost: string;
+    bsbPolicy: string;
     optimizeCdn: boolean;
     cdnHost: string;
 }
@@ -31,12 +32,13 @@ export const setupArgument: Middleware = setupArgumentFactory<Argument>(
     {
         displayUpList: 'show',
         purifyComment: true,
-        sponsorBlock: true,
-        sponsorBlockHost: 'bsb.prts.cc',
+        bsb: true,
+        bsbHost: 'bsb.prts.cc',
+        bsbPolicy: 'DIRECT',
         optimizeCdn: false,
         cdnHost: '',
     },
-    { switchKeys: ['sponsorBlock', 'optimizeCdn'] }
+    { switchKeys: ['bsb', 'optimizeCdn'] }
 );
 
 export const parseUserAgent: Middleware = (ctx, next) => {

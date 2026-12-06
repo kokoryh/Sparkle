@@ -38,7 +38,9 @@ export interface HttpResponseDone extends Common.HttpResponseDone {}
 export interface FetchRequest extends Common.FetchRequest {
     method: string;
     timeout?: number;
+    policy?: string;
     alpn?: 'h1' | 'h2';
+    node?: string;
 }
 
 export interface FetchResponse extends Common.FetchResponse {

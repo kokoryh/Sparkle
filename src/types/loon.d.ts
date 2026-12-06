@@ -25,8 +25,9 @@ export interface HttpResponseDone extends Common.HttpResponseDone {}
 
 export type Done = (result?: HttpRequestDone | HttpResponseDone) => void;
 
-export interface FetchRequest extends Surge.FetchRequest {
+export interface FetchRequest extends Omit<Surge.FetchRequest, 'policy'> {
     alpn?: 'h1' | 'h2';
+    node?: string;
 }
 
 export interface FetchResponse extends Surge.FetchResponse {}

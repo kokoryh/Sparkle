@@ -218,7 +218,7 @@ export const handleViewProgressReq: Middleware = async (ctx, next) => {
 export const handleViewProgressReply: Middleware = (ctx, next) => {
     const message = ViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.dm = undefined;
-    if (ctx.argument.sponsorBlock) {
+    if (ctx.argument.bsb) {
         if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
             handleChronos(message.chronos, ctx.state.biliVariant);
         }
@@ -276,7 +276,7 @@ function handleRelates(relates: Relate[], optimizeCdn: boolean, host: string) {
 export const handleIpadViewProgressReply: Middleware = (ctx, next) => {
     const message = IpadViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.videoGuide = undefined;
-    if (ctx.argument.sponsorBlock) {
+    if (ctx.argument.bsb) {
         if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
             handleChronos(message.chronos, ctx.state.biliVariant);
         }
