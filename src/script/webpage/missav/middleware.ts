@@ -12,12 +12,12 @@ export const prepareHtmlState: Middleware = (ctx, next) => {
             selector: 'script',
             predicate: (element: HTMLScriptElement) => {
                 const src = element.src || '';
-                const innerText = element.innerText || '';
+                const textContent = element.textContent || '';
                 return (
                     src.includes('tsyndicate.com') ||
-                    innerText.includes('TSOutstreamVideo') ||
-                    innerText.includes('htmlAds') ||
-                    innerText.includes('upload.mrst.ccwu.cc')
+                    textContent.includes('TSOutstreamVideo') ||
+                    textContent.includes('htmlAds') ||
+                    textContent.includes('upload.mrst.ccwu.cc')
                 );
             },
         },

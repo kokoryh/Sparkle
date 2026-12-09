@@ -10,11 +10,11 @@ export const prepareHtmlState: Middleware = (ctx, next) => {
             selector: 'script',
             predicate: (element: HTMLScriptElement) => {
                 const src = element.src || '';
-                const innerText = element.innerText || '';
+                const textContent = element.textContent || '';
                 return (
                     src.includes('googlesyndication.com/pagead/') ||
-                    innerText.includes('/infinity.js.aspx?') ||
-                    /creative.*\/widgets\/v4\/Universal\?/.test(innerText)
+                    textContent.includes('/infinity.js.aspx?') ||
+                    /creative.*\/widgets\/v4\/Universal\?/.test(textContent)
                 );
             },
         },
