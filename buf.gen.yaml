@@ -4,7 +4,7 @@ inputs:
 plugins:
   - local: protoc-gen-ts
     opt:
-      - long_type_string
+      - optimize_code_size
       - eslint_disable
       - ts_nocheck
     out: src/proto

@@ -330,7 +330,7 @@ export const handleDmSegMobileReply: Middleware = (ctx, next) => {
 function createAirborneDanmaku(segments: number[][]): DanmakuElem[] {
     const offset = 2000;
     return segments.map((segment, index) => {
-        const id = String(index + 1);
+        const id = BigInt(index + 1);
         const start = Math.floor(segment[0] * 1000) + offset;
         const end = Math.floor(segment[1] * 1000);
         return {
@@ -341,17 +341,17 @@ function createAirborneDanmaku(segments: number[][]): DanmakuElem[] {
             color: 16777215,
             midHash: '1948dd5d',
             content: '空指部已就位',
-            ctime: '1735660800',
+            ctime: 1735660800n,
             weight: 11,
             action: `airborne:${end}`,
             pool: 0,
-            idStr: id,
+            idStr: String(id),
             attr: 1310724,
             animation: '',
             extra: '',
             colorful: DmColorfulType.NONE_TYPE,
             type: 1,
-            oid: '212364987',
+            oid: 212364987n,
             dmFrom: 1,
         };
     });
@@ -557,7 +557,7 @@ async function fetchBilibili(ctx: Context<State>, maxAttempts = 2) {
     exit(1);
 }
 
-async function fetchSponsorBlock(ctx: Context<State>, videoId: string, cid: string): Promise<void> {
+async function fetchSponsorBlock(ctx: Context<State>, videoId: string, cid: bigint): Promise<void> {
     try {
         const { status, body } = await fetchSkipSegments(ctx, videoId, cid);
 

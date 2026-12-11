@@ -14,11 +14,10 @@ export interface SegmentItem {
     description: string;
 }
 
-export function fetchSkipSegments(ctx: Context<State, Argument>, videoId: string, cid = ''): Promise<FetchResponse> {
-    cid = cid !== '0' ? cid : '';
+export function fetchSkipSegments(ctx: Context<State, Argument>, videoId: string, cid: bigint): Promise<FetchResponse> {
     return ctx.fetch({
         method: 'get',
-        url: `https://${ctx.argument.bsbHost}/api/skipSegments?videoID=${videoId}&cid=${cid}&category=sponsor`,
+        url: `https://${ctx.argument.bsbHost}/api/skipSegments?videoID=${videoId}&cid=${cid || ''}&category=sponsor`,
         headers: {
             'accept-encoding': 'gzip, deflate, br',
             origin: 'https://github.com/kokoryh/Sparkle/blob/master/release/surge/module/bilibili.sgmodule',

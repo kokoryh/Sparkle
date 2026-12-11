@@ -34,8 +34,8 @@ export const handleModeStatusReq: Middleware = (ctx, next) => {
 export const handleModeStatusReply: Middleware = (ctx, next) => {
     const message = ModeStatusReply.fromBinary(ctx.response.bodyBytes);
     const teenagersModel = message.userModels.find(item => item.mode === 'teenagers');
-    if (teenagersModel?.policy?.interval && teenagersModel.policy.interval !== '0') {
-        teenagersModel.policy.interval = '0';
+    if (teenagersModel?.policy?.interval) {
+        teenagersModel.policy.interval = 0n;
     }
     ctx.response.bodyBytes = ModeStatusReply.toBinary(message);
     return next();
@@ -49,7 +49,7 @@ export const handleTFInfoReq: Middleware = (ctx, next) => {
 
 export const handleTFInfoReply: Middleware = (ctx, next) => {
     const message = TFInfoReply.fromBinary(ctx.response.bodyBytes);
-    if (message.tipsId !== '0') {
+    if (message.tipsId) {
         message.tfToast = undefined;
         message.tfPanelCustomized = undefined;
     }

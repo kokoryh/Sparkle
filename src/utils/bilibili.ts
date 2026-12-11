@@ -2,7 +2,7 @@ import { VideoPoint } from '@proto/bilibili/app/viewunite/v1/view';
 import { Logger } from '@core/logger';
 import { SegmentItem } from '@service/sponsor-block.service';
 
-export function toBvid(avid: string | number): string {
+export function toBvid(avid: string | number | bigint): string {
     const XOR_CODE = 23442827791579n;
     const MAX_AID = 1n << 51n;
     const BASE = 58n;
@@ -88,8 +88,8 @@ export function createMergedPoints(points: VideoPoint[], segments: number[][], v
             }
             result.push({
                 type: 2,
-                from: String(Math.max(currentTime, segFrom)),
-                to: String(segTo),
+                from: BigInt(Math.max(currentTime, segFrom)),
+                to: BigInt(segTo),
                 content: '广告',
                 cover: '',
             });
@@ -112,16 +112,16 @@ export function createMergedPoints(points: VideoPoint[], segments: number[][], v
                 if (nextSegFrom > currentTime) {
                     result.push({
                         ...p,
-                        from: String(currentTime),
-                        to: String(nextSegFrom),
+                        from: BigInt(currentTime),
+                        to: BigInt(nextSegFrom),
                     });
                     currentTime = nextSegFrom;
                 }
             } else {
                 result.push({
                     ...p,
-                    from: String(currentTime),
-                    to: String(pTo),
+                    from: BigInt(currentTime),
+                    to: BigInt(pTo),
                 });
                 currentTime = pTo;
                 pIdx++;
@@ -131,8 +131,8 @@ export function createMergedPoints(points: VideoPoint[], segments: number[][], v
             if (currentTime < nextSegFrom) {
                 result.push({
                     type: 2,
-                    from: String(currentTime),
-                    to: String(nextSegFrom),
+                    from: BigInt(currentTime),
+                    to: BigInt(nextSegFrom),
                     content: '正片',
                     cover: '',
                 });
@@ -144,8 +144,8 @@ export function createMergedPoints(points: VideoPoint[], segments: number[][], v
     if (points.length === 0 && currentTime < videoDuration) {
         result.push({
             type: 2,
-            from: String(currentTime),
-            to: String(videoDuration),
+            from: BigInt(currentTime),
+            to: BigInt(videoDuration),
             content: '正片',
             cover: '',
         });
@@ -158,7 +158,7 @@ function isPointsContinuous(points: VideoPoint[]): boolean {
     if (points.length === 0) {
         return true;
     }
-    if (points[0].from !== '0') {
+    if (points[0].from !== 0n) {
         return false;
     }
     for (let i = 1; i < points.length; i++) {

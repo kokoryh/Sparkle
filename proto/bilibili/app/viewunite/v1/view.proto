@@ -1,5 +1,7 @@
 syntax = "proto3";
 
+option optimize_for = SPEED;
+
 package bilibili.app.viewunite.v1;
 
 message ViewReply {
