@@ -81,6 +81,85 @@ export const getLayoutData = (i18n: I18n) => ({
     ],
 });
 
+export const getIpadLayoutData = (i18n: I18n) => ({
+    tab: [
+        {
+            pos: 1,
+            id: 4175,
+            name: i18n.live,
+            tab_id: '直播tab',
+            uri: 'bilibili://live/home',
+        },
+        {
+            pos: 2,
+            id: 4176,
+            name: i18n.for_you,
+            tab_id: '推荐tab',
+            uri: 'bilibili://pegasus/promo',
+            default_selected: 1,
+        },
+        {
+            pos: 3,
+            id: 4177,
+            name: i18n.trending,
+            tab_id: 'hottopic',
+            uri: 'bilibili://pegasus/hottopic',
+        },
+        {
+            pos: 4,
+            id: 4178,
+            name: '番剧',
+            tab_id: 'bangumi',
+            uri: 'bilibili://pgc/home',
+        },
+        {
+            pos: 5,
+            id: 4179,
+            name: i18n.film,
+            tab_id: 'bilibili://pgc/cinema-tab',
+            uri: 'bilibili://pgc/cinema',
+        },
+    ],
+    bottom: [
+        {
+            pos: 1,
+            id: 4180,
+            name: i18n.home,
+            tab_id: 'home',
+            uri: 'bilibili://main/home/',
+            icon: 'http://i0.hdslb.com/bfs/archive/1ab5459ccb18c7a996315327257375be3da19886.png',
+            icon_selected: 'http://i0.hdslb.com/bfs/archive/d6a45f06684562dd9cb6914007658c0cdb17bbff.png',
+        },
+        {
+            pos: 2,
+            id: 4181,
+            name: '分区',
+            tab_id: 'region',
+            uri: 'bilibili://pegasus/channel/',
+            icon: 'http://i0.hdslb.com/bfs/archive/b4f621f268c1f9eda501805135f132aa9498b0ba.png',
+            icon_selected: 'http://i0.hdslb.com/bfs/archive/94539249e59621214f7dc1226cf38a2b8fe4c64f.png',
+        },
+        {
+            pos: 3,
+            id: 4182,
+            name: i18n.following,
+            tab_id: 'dynamic',
+            uri: 'bilibili://following/home/',
+            icon: 'http://i0.hdslb.com/bfs/archive/0f15d5f5be25af29eec6f002561d5000a77cc914.png',
+            icon_selected: 'http://i0.hdslb.com/bfs/archive/1d37925562cd3e7d2e5f0868f966b5b9a8b86cde.png',
+        },
+        {
+            pos: 4,
+            id: 4183,
+            name: i18n.me,
+            tab_id: '我的Bottom',
+            uri: 'bilibili://ipad_user_center/',
+            icon: 'http://i0.hdslb.com/bfs/archive/4b0b2c49ffeb4f0c2e6a4cceebeef0aab1c53fe1.png',
+            icon_selected: 'http://i0.hdslb.com/bfs/archive/a54a8009116cb896e64ef14dcf50e5cade401e00.png',
+        },
+    ],
+});
+
 export const getSectionData = (i18n: I18n) => ({
     sections_v2: [
         {
