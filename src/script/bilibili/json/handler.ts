@@ -1,3 +1,4 @@
+import { getDevice } from '@utils/index';
 import { optimizeMediaUri } from '@utils/bilibili';
 import {
     Layout,
@@ -14,12 +15,13 @@ import {
     LiveUserInfo,
 } from './types';
 import { Middleware } from './middleware';
-import { getLayoutData, getSectionData, getCreatorHubData, getVIPData } from './data';
+import { getLayoutData, getIpadLayoutData, getSectionData, getCreatorHubData, getVIPData } from './data';
 
 export const handleLayout: Middleware<Layout> = (ctx, next) => {
     const { data } = ctx.state.message;
 
-    patchValue(data, getLayoutData(ctx.state.i18n));
+    const isIpad = getDevice().startsWith('iPad');
+    patchValue(data, isIpad ? getIpadLayoutData(ctx.state.i18n) : getLayoutData(ctx.state.i18n));
 
     return next();
 };
