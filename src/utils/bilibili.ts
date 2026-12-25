@@ -192,6 +192,7 @@ enum CdnType {
     PCDN = 'PCDN',
     OS = 'OS',
     MCDN = 'MCDN',
+    MCDN_IMMUTABLE = 'MCDN_IMMUTABLE',
     UNKNOWN = 'UNKNOWN',
 }
 
@@ -208,6 +209,15 @@ export function optimizeMediaResource(resource: MediaResource, host: string): vo
 }
 
 function buildOptimizer() {
+    const CDN_HOSTS = [
+        'upos-sz-mirrorcos.bilivideo.com',
+        'upos-sz-mirrorcosb.bilivideo.com',
+        'upos-sz-mirrorcoso1.bilivideo.com',
+        'upos-sz-mirrorali.bilivideo.com',
+        'upos-sz-mirroralib.bilivideo.com',
+        'upos-sz-mirroralio1.bilivideo.com',
+    ];
+
     const P2P_HOSTS = ['upos-sz-mirror14b.bilivideo.com'];
 
     const P2P_HOST_SUFFIXES = ['.mountaintoys.cn'];
@@ -227,7 +237,8 @@ function buildOptimizer() {
         [CdnType.PCDN]: 2,
         [CdnType.OS]: 3,
         [CdnType.MCDN]: 4,
-        [CdnType.UNKNOWN]: 5,
+        [CdnType.MCDN_IMMUTABLE]: 5,
+        [CdnType.UNKNOWN]: 6,
     };
 
     function classifyUrl(url: URL): CdnType {
@@ -248,8 +259,7 @@ function buildOptimizer() {
             return CdnType.MCDN;
         }
         if (P2P_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix)) && pathname.startsWith('/v1/resource/')) {
-            Logger.info(`[Bilibili] Forcing proxy for CDN url: ${url}`);
-            return CdnType.MCDN;
+            return CdnType.MCDN_IMMUTABLE;
         }
         Logger.info(`[Bilibili] Unknown CDN type, url: ${url}`);
         return CdnType.UNKNOWN;
@@ -281,14 +291,31 @@ function buildOptimizer() {
     function optimizeMediaResourceImpl(resource: MediaResource, host: string): void {
         const isSnake = 'base_url' in resource;
         const urls = isSnake ? [resource.base_url, ...resource.backup_url] : [resource.baseUrl, ...resource.backupUrl];
-        const [baseUrl, ...backupUrl] = urls
+        const existingHosts = [host];
+        let availableHosts: string[];
+        let mirrorLikeUrl: URL | undefined;
+        const sorted = urls
             .map(original => {
                 const url = new URL(original);
                 const type = classifyUrl(url);
-                return { url: rewriteUrl(url, type, host), priority: TYPE_PRIORITY[type] };
+                if (type === CdnType.MIRROR || type === CdnType.PCDN) {
+                    existingHosts.push(url.hostname);
+                    mirrorLikeUrl = url;
+                }
+                return { url: rewriteUrl(url, type, host), type, priority: TYPE_PRIORITY[type] };
             })
-            .sort((a, b) => a.priority - b.priority)
-            .map(({ url }) => url);
+            .sort((a, b) => a.priority - b.priority);
+
+        const [baseUrl, ...backupUrl] = sorted.map(({ url, type }) => {
+            if (type === CdnType.MCDN_IMMUTABLE) {
+                availableHosts ??= CDN_HOSTS.filter(item => !existingHosts.includes(item));
+                const nextHost = availableHosts.pop();
+                if (mirrorLikeUrl && nextHost) {
+                    return replaceHost(mirrorLikeUrl, nextHost);
+                }
+            }
+            return url;
+        });
 
         if (isSnake) {
             resource.base_url = baseUrl;
