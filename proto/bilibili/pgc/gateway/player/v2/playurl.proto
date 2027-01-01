@@ -2,9 +2,18 @@ syntax = "proto3";
 
 package bilibili.pgc.gateway.player.v2;
 
+import "bilibili/playershared/playershared.proto";
+
 message PlayViewReply {
+    VideoInfo video_info = 1;
     ViewInfo view_info = 5;
     PlayAbilityExtConf play_ext_conf = 6;
+}
+
+message VideoInfo {
+    repeated bilibili.playershared.Stream stream_list = 5;
+    repeated bilibili.playershared.DashItem dash_audio = 6;
+    bilibili.playershared.DolbyItem dolby = 7;
 }
 
 message ViewInfo {

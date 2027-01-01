@@ -84,6 +84,19 @@ export const handlePlayViewReply: Middleware = (ctx, next) => {
     return next();
 };
 
+export const handlePgcPlayViewReply: Middleware = (ctx, next) => {
+    const message = PgcPlayViewReply.fromBinary(ctx.response.bodyBytes);
+    if (message.viewInfo) message.viewInfo.tryWatchPromptBar = undefined;
+    if (message.playExtConf?.castTips) {
+        message.playExtConf.castTips = { code: 0, message: '' };
+    }
+    if (ctx.argument.optimizeCdn && message.videoInfo) {
+        handleVodInfo(message.videoInfo, ctx.argument.cdnHost);
+    }
+    ctx.response.bodyBytes = PgcPlayViewReply.toBinary(message);
+    return next();
+};
+
 function handleVodInfo(vodInfo: VodInfo | VideoInfo, host: string): void {
     vodInfo.dashAudio.forEach(item => optimizeMediaResource(item, host));
     handleStreamList(vodInfo.streamList, host);
@@ -113,16 +126,6 @@ function handleStreamList(streamList: Stream[], host: string): void {
         }
     });
 }
-
-export const handlePgcPlayViewReply: Middleware = (ctx, next) => {
-    const message = PgcPlayViewReply.fromBinary(ctx.response.bodyBytes);
-    if (message.viewInfo) message.viewInfo.tryWatchPromptBar = undefined;
-    if (message.playExtConf?.castTips) {
-        message.playExtConf.castTips = { code: 0, message: '' };
-    }
-    ctx.response.bodyBytes = PgcPlayViewReply.toBinary(message);
-    return next();
-};
 
 export const handleViewReply: Middleware = (ctx, next) => {
     const message = ViewReply.fromBinary(ctx.response.bodyBytes);

@@ -1,5 +1,5 @@
 import { getDevice } from '@utils/index';
-import { optimizeMediaUri } from '@utils/bilibili';
+import { optimizeMediaResource, optimizeMediaUri } from '@utils/bilibili';
 import {
     Layout,
     Splash,
@@ -13,6 +13,9 @@ import {
     LiveCardType,
     LiveRoomInfo,
     LiveUserInfo,
+    PGCPage,
+    PGCModule,
+    PGCModuleData,
 } from './types';
 import { Middleware } from './middleware';
 import { getLayoutData, getIpadLayoutData, getSectionData, getCreatorHubData, getVIPData } from './data';
@@ -207,4 +210,60 @@ function patchValue<T extends object, P extends object>(target: T | T[], patch: 
 
 function setAllValuesToNull(functionCard: Record<string, unknown>) {
     Object.keys(functionCard).forEach(key => (functionCard[key] = null));
+}
+
+export const handlePGCPage: Middleware<PGCPage> = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
+    const { data } = ctx.state.message;
+
+    data.modules = data.modules.filter(module => {
+        if (module.type === 'TIP' || module.type === 'TIP_V2') {
+            return false;
+        }
+        if (module.type === 'BANNER') {
+            module.module_data.items = module.module_data.items.filter(item => {
+                return item.url && !item.url.startsWith('https://www.bilibili.com/blackboard/era/');
+            });
+            return true;
+        }
+        if (optimizeCdn) {
+            handlePGCModuleData(module, cdnHost);
+        }
+        return true;
+    });
+
+    return next();
+};
+
+export const handlePGCModule: Middleware<PGCModule> = (ctx, next) => {
+    const { optimizeCdn, cdnHost } = ctx.argument;
+    const { data } = ctx.state.message;
+
+    if (optimizeCdn) {
+        handlePGCModuleData(data, cdnHost);
+    }
+
+    return next();
+};
+
+function handlePGCModuleData(module: PGCModuleData, host: string): void {
+    if (module.type === 'FOLLOW_C') {
+        module.module_data.items.forEach(item => {
+            item.url = optimizeMediaUri(item.url, host);
+        });
+    } else if (module.type === 'FALL_FEED') {
+        module.module_data.items.forEach(item => {
+            item.url = optimizeMediaUri(item.url, host);
+            const { video, audio, dolby } = item.inline_info?.player_info?.dash || {};
+            if (Array.isArray(video)) {
+                video.forEach(item => optimizeMediaResource(item, host));
+            }
+            if (Array.isArray(audio)) {
+                audio.forEach(item => optimizeMediaResource(item, host));
+            }
+            if (Array.isArray(dolby?.audio)) {
+                dolby.audio.forEach(item => optimizeMediaResource(item, host));
+            }
+        });
+    }
 }

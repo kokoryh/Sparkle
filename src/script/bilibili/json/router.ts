@@ -10,6 +10,8 @@ import {
     handleLiveFeedInfo,
     handleLiveRoomInfo,
     handleLiveUserInfo,
+    handlePGCPage,
+    handlePGCModule,
 } from './handler';
 
 const router = new Router({
@@ -25,5 +27,7 @@ router.get('/account/myinfo', handleAccountMyInfo);
 router.get('/index/feed', handleLiveFeedInfo);
 router.get('/index/getInfoByRoom', handleLiveRoomInfo);
 router.get('/index/getInfoByUser', handleLiveUserInfo);
+router.get(['/page/channel', '/page/v2/bangumi', '/page/v2/cinema'], setupArgument, handlePGCPage);
+router.get('/page/channel/module', setupArgument, handlePGCModule);
 
 export { router };

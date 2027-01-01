@@ -336,7 +336,7 @@ function buildOptimizer() {
     }
 
     function optimizeMediaUriImpl(uri: string, host: string): string {
-        if (!uri?.startsWith('bilibili:')) return uri;
+        if (!uri?.startsWith('bilibili:') && !uri.startsWith('https://www.bilibili.com/bangumi/play/')) return uri;
 
         const url = new URL(uri);
         const preload = parsePreload(url);

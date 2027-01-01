@@ -195,3 +195,59 @@ export interface LiveUserInfo {
         function_card: Record<string, unknown>;
     };
 }
+
+export interface PGCPage {
+    data: {
+        modules: PGCModuleData[];
+    };
+}
+
+export interface PGCModule {
+    data: PGCModuleData;
+}
+
+export type PGCModuleData = PGCCommonModule | PGCBannerModule | PGCFollowCModule | PGCFallFeedModule;
+
+interface PGCCommonModule {
+    type: 'TIP' | 'TIP_V2';
+    module_data: unknown;
+}
+
+interface PGCBannerModule {
+    type: 'BANNER';
+    module_data: {
+        items: { url: string }[];
+    };
+}
+
+interface PGCFollowCModule {
+    type: 'FOLLOW_C';
+    module_data: {
+        items: { url: string }[];
+    };
+}
+
+interface PGCFallFeedModule {
+    type: 'FALL_FEED';
+    module_data: {
+        items: {
+            url: string;
+            inline_info: {
+                player_info: {
+                    dash: {
+                        video: MediaResource[];
+                        audio: MediaResource[];
+                        dolby?: {
+                            audio?: MediaResource[];
+                        };
+                    };
+                };
+            };
+        }[];
+    };
+}
+
+interface MediaResource {
+    base_url: string;
+    backup_url: string[];
+}
