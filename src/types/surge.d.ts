@@ -89,6 +89,6 @@ export type NotificationOptions = Partial<{
     text: string;
     'media-url': string;
     'media-base64': string;
-    'auto-dismiss': number;
+    'auto-dismiss': boolean;
     sound: boolean;
 }>;

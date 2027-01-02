@@ -1,5 +1,4 @@
 import { matchUrlSuffix, Router } from '@core/router';
-import { parseUserAgent } from '../middleware';
 import {
     handlePlayViewUniteReply,
     handlePlayViewReply,
@@ -33,10 +32,10 @@ router.post('player.v2.PlayURL/PlayView', handlePgcPlayViewReply);
 router.post('viewunite.v1.View/View', handleViewReply);
 router.post('viewunite.v1.View/AIRelateAsync', handleAIRelateAsyncReply);
 router.post('viewunite.v1.View/RelatesFeed', handleRelatesFeedReply);
-router.post('viewunite.v1.View/ViewProgress', parseUserAgent, handleViewProgressReply);
+router.post('viewunite.v1.View/ViewProgress', handleViewProgressReply);
 router.post('view.v1.View/View', handleIpadViewReply);
 router.post('view.v1.View/RelatesFeed', handleIpadRelatesFeedReply);
-router.post('view.v1.View/ViewProgress', parseUserAgent, handleIpadViewProgressReply);
+router.post('view.v1.View/ViewProgress', handleIpadViewProgressReply);
 router.post('v1.DM/DmView', handleDmViewReply);
 router.post('v1.Reply/MainList', handleMainListReply);
 router.post('v2.Dynamic/DynAll', handleDynAllReply);

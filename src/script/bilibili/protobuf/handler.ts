@@ -5,13 +5,11 @@ import {
     ViewReply,
     AIRelateAsyncReply,
     RelatesFeedReply,
-    ViewProgressReq,
     ViewProgressReply,
     Module,
     ModuleType,
     RelateCard,
     RelateCardType,
-    Chronos,
 } from '@proto/bilibili/app/viewunite/v1/view';
 import {
     ViewReply as IpadViewReply,
@@ -44,7 +42,7 @@ import { Logger } from '@core/logger';
 import { exit } from '@core/process';
 import { fetchSkipSegments } from '@service/sponsor-block.service';
 import { getDevice, ungzip } from '@/utils';
-import { createMergedPoints, optimizeMediaResource, optimizeMediaUri, parseSegments, toBvid } from '@utils/bilibili';
+import { optimizeMediaResource, optimizeMediaUri, parseSegments, toBvid } from '@utils/bilibili';
 import { Middleware, State } from './middleware';
 
 export const handlePlayViewUniteReply: Middleware = (ctx, next) => {
@@ -204,42 +202,9 @@ function handleRelateCard(cards: RelateCard[], optimizeCdn: boolean, host: strin
     });
 }
 
-export const handleViewProgressReq: Middleware = async (ctx, next) => {
-    if (ctx.state.isDanmakuAirborneEffective) {
-        await fetchBilibili(ctx, 1);
-        return next();
-    }
-    const body = ctx.request.bodyBytes;
-    const data = body[0] ? ungzip(body.subarray(5)) : body.subarray(5);
-    const message = ViewProgressReq.fromBinary(data);
-    const { aid, cid } = message;
-    const videoId = toBvid(aid);
-    await Promise.all([fetchBilibili(ctx, 1), fetchSponsorBlock(ctx, videoId, cid)]);
-    return next();
-};
-
 export const handleViewProgressReply: Middleware = (ctx, next) => {
     const message = ViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.dm = undefined;
-    if (ctx.argument.bsb) {
-        if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
-            handleChronos(message.chronos, ctx.state.biliVariant);
-        }
-        if (ctx.state.segments && ctx.state.videoDuration) {
-            if (!message.videoGuide) {
-                message.videoGuide = {};
-            }
-            if (!message.videoGuide.videoPoint) {
-                message.videoGuide.videoPoint = { points: [], pointPermanent: true };
-            }
-            message.videoGuide.videoPoint.points = createMergedPoints(
-                message.videoGuide.videoPoint.points,
-                ctx.state.segments,
-                ctx.state.videoDuration
-            );
-            message.videoGuide.videoPoint.pointPermanent = true;
-        }
-    }
     ctx.response.bodyBytes = ViewProgressReply.toBinary(message);
     return next();
 };
@@ -279,15 +244,6 @@ function handleRelates(relates: Relate[], optimizeCdn: boolean, host: string) {
 export const handleIpadViewProgressReply: Middleware = (ctx, next) => {
     const message = IpadViewProgressReply.fromBinary(ctx.response.bodyBytes);
     message.videoGuide = undefined;
-    if (ctx.argument.bsb) {
-        if (ctx.state.isDanmakuAirborneEffective && message.chronos) {
-            handleChronos(message.chronos, ctx.state.biliVariant);
-        }
-        if (ctx.state.segments && ctx.state.videoDuration) {
-            message.points = createMergedPoints(message.points, ctx.state.segments, ctx.state.videoDuration);
-            message.pointPermanent = true;
-        }
-    }
     ctx.response.bodyBytes = IpadViewProgressReply.toBinary(message);
     return next();
 };
@@ -304,9 +260,6 @@ export const handleDmViewReply: Middleware = (ctx, next) => {
 };
 
 export const handleDmSegMobileReq: Middleware = async (ctx, next) => {
-    if (!ctx.state.isDanmakuAirborneEffective) {
-        exit();
-    }
     const body = ctx.request.bodyBytes;
     const data = body[0] ? ungzip(body.subarray(5)) : body.subarray(5);
     const message = DmSegMobileReq.fromBinary(data);
@@ -331,32 +284,46 @@ export const handleDmSegMobileReply: Middleware = (ctx, next) => {
 };
 
 function createAirborneDanmaku(segments: number[][]): DanmakuElem[] {
-    const offset = 2000;
-    return segments.map((segment, index) => {
-        const id = BigInt(index + 1);
-        const start = Math.floor(segment[0] * 1000) + offset;
-        const end = Math.floor(segment[1] * 1000);
-        return {
-            id,
-            progress: start,
-            mode: 5,
-            fontsize: 50,
-            color: 16777215,
-            midHash: '1948dd5d',
-            content: '空指部已就位',
-            ctime: 1735660800n,
-            weight: 11,
-            action: `airborne:${end}`,
-            pool: 0,
-            idStr: String(id),
-            attr: 1310724,
-            animation: '',
-            extra: '',
-            colorful: DmColorfulType.NONE_TYPE,
-            type: 1,
-            oid: 212364987n,
-            dmFrom: 1,
-        };
+    const offset = 1000;
+    const baseDanmaku = {
+        mode: 5,
+        fontsize: 50,
+        color: 16777215,
+        midHash: '1948dd5d',
+        ctime: 1735660800n,
+        weight: 11,
+        pool: 0,
+        attr: 1310724,
+        extra: '',
+        colorful: DmColorfulType.NONE_TYPE,
+        type: 1,
+        oid: 212364987n,
+        dmFrom: 1,
+    };
+    return segments.flatMap((segment, index) => {
+        const id = BigInt(index * 2 + 1);
+        const rid = id + 1n;
+        const start = Math.floor(segment[0] * 1000);
+        return [
+            {
+                ...baseDanmaku,
+                id,
+                idStr: String(id),
+                progress: start + offset,
+                content: '空指部已就位',
+                action: '',
+                animation: `{"id":20018,"resource":"https://app.bilibili.com/bsb/seek/${Math.ceil(segment[1])}/${Date.now()}.jpg","advanced_block":0}`,
+            },
+            {
+                ...baseDanmaku,
+                id: rid,
+                idStr: String(rid),
+                progress: Math.floor(segment[1] * 1000),
+                content: '撤销空降',
+                action: `airborne:${start}`,
+                animation: '',
+            },
+        ];
     });
 }
 
@@ -570,36 +537,11 @@ async function fetchSponsorBlock(ctx: Context<State>, videoId: string, cid: bigi
             return;
         }
 
-        const { segments, videoDuration } = parseSegments(body, !ctx.state.isDanmakuAirborneEffective);
+        const { segments } = parseSegments(body, false);
         if (segments.length) {
             ctx.state.segments = segments;
-            ctx.state.videoDuration = videoDuration;
         }
     } catch (e) {
         Logger.info('[SponsorBlock]', e);
     }
-}
-
-function handleChronos(chronos: Chronos, variant: string): void {
-    const chronosMd5Map: Record<string, string> = {
-        universal: 'd13207cab74487d06c6383c92f80f355',
-        hd2: 'e5a968f1a5055bbe5c12e67b100a6dcb',
-        inter: '8c3feda2e92bf60e8a7aeade1a231586',
-        ff79681ff70ee124279e642e9bf03e07: 'd13207cab74487d06c6383c92f80f355', // universal 3.13.4
-        '45b564f5ba1fdd3746406937059addd8': 'e5a968f1a5055bbe5c12e67b100a6dcb', // hd 3.8.20
-        '325e7073ffc6fb5263682fecdcd1058f': '932002070dc1b51241198a074d2279fc', // hd 2.7.4
-        '3a14beddd23328eaddfe9f0eb048d713': '8c3feda2e92bf60e8a7aeade1a231586', // inter 2.7.3
-    };
-    let processedMd5 = chronosMd5Map[chronos.md5];
-    if (!processedMd5) {
-        processedMd5 = chronosMd5Map[variant] || chronosMd5Map.universal;
-        Logger.debug(
-            `MD5 mismatch detected. Received: ${chronos.md5}; File: ${chronos.file}.`,
-            'Please update the app or script to the latest version.',
-            'If you are already using the latest version, please contact the author for adjustments.'
-        );
-    }
-    chronos.md5 = processedMd5;
-    chronos.file = `https://raw.githubusercontent.com/kokoryh/chronos/refs/heads/master/${processedMd5}.zip`;
-    chronos.sign = undefined;
 }
